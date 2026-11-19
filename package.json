@@ -111,6 +111,7 @@
     "test:unit": "jest --config jest.config.js --testPathIgnorePatterns=\"integration\\.spec\\.ts\"",
     "test:no-chromium": "jest --config jest.config.js --testPathIgnorePatterns=\"chromium\\.integration\\.spec\\.ts\"",
     "test:integration": "jest --config jest.config.js --testPathPattern=\"integration\\.spec\\.ts$\"",
+    "smoke:chrome": "node scripts/chrome-smoke.mjs",
     "api:validate": "npx vacuum lint  -d ./docs/openapi.json"
   },
   "watch": {
