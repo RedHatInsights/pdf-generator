@@ -55,7 +55,7 @@ spec:
     - name: revision
       value: RHCLOUD-50476-post-build-smoke
     - name: pathInRepo
-      value: pipelines/platform-ui/docker-build-run-all-tests-v2.yaml
+      value: pipelines/platform-ui/docker-build-run-all-tests-v3.yaml
     resolver: git
   taskRunTemplate:
     serviceAccountName: build-pipeline-pdf-generator
