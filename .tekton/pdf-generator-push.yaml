@@ -53,7 +53,7 @@ spec:
     - name: url
       value: https://github.com/RedHatInsights/konflux-pipelines
     - name: revision
-      value: RHCLOUD-50476-post-build-smoke
+      value: main
     - name: pathInRepo
       value: pipelines/platform-ui/docker-build-run-all-tests-v3.yaml
     resolver: git
