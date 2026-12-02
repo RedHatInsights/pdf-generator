@@ -11,9 +11,7 @@ import { HeaderBrand, resolveHeaderBrand } from './HeaderLogo';
 export type { HeaderBrand };
 export { resolveHeaderBrand };
 
-const cachedTemplates: Partial<
-  Record<string, { headerTemplate: string; footerTemplate: string }>
-> = {};
+let baseTemplates: { headerBase: string; footerTemplate: string } | undefined;
 
 // These placeholders live in HTML produced elsewhere — a bundler for index.html,
 // files on disk for the header and footer — so they are not guaranteed to survive
@@ -42,6 +40,33 @@ function substitutePlaceholder(
   return template.replace(placeholder, () => replacement);
 }
 
+// The template files and the footer never change, so they are read once.
+function getBaseTemplates() {
+  if (!baseTemplates) {
+    const root = process.cwd();
+    const headerBase = fs.readFileSync(
+      path.resolve(root, 'public/templates/header-template.html'),
+      { encoding: 'utf-8' },
+    );
+    const footerBase = fs.readFileSync(
+      path.resolve(root, 'public/templates/footer-template.html'),
+      { encoding: 'utf-8' },
+    );
+    baseTemplates = {
+      headerBase,
+      footerTemplate: substitutePlaceholder(
+        footerBase,
+        CONTENT_PLACEHOLDER,
+        renderToStaticMarkup(<Footer />),
+        'public/templates/footer-template.html',
+      ),
+    };
+  }
+  return baseTemplates;
+}
+
+// The header carries the time the document was prepared, so it is rendered
+// for every document.
 export function getHeaderAndFooterTemplates(
   brand: HeaderBrand = 'redhat',
   lightwellSvg?: string | null,
@@ -49,29 +74,9 @@ export function getHeaderAndFooterTemplates(
   headerTemplate: string;
   footerTemplate: string;
 } {
-  // Lightwell with a logo SVG is dynamic (sourced from frontend-assets at runtime),
-  // so we skip caching for that case. Red Hat and Lightwell-without-logo are static.
-  const cacheKey = brand === 'lightwell' && lightwellSvg ? null : brand;
+  const { headerBase, footerTemplate } = getBaseTemplates();
 
-  if (cacheKey) {
-    const cached = cachedTemplates[cacheKey];
-    if (cached) {
-      return cached;
-    }
-  }
-
-  const root = process.cwd();
-  const headerBase = fs.readFileSync(
-    path.resolve(root, 'public/templates/header-template.html'),
-    { encoding: 'utf-8' },
-  );
-
-  const footerBase = fs.readFileSync(
-    path.resolve(root, 'public/templates/footer-template.html'),
-    { encoding: 'utf-8' },
-  );
-
-  const templates = {
+  return {
     headerTemplate: substitutePlaceholder(
       headerBase,
       CONTENT_PLACEHOLDER,
@@ -80,19 +85,8 @@ export function getHeaderAndFooterTemplates(
       ),
       'public/templates/header-template.html',
     ),
-    footerTemplate: substitutePlaceholder(
-      footerBase,
-      CONTENT_PLACEHOLDER,
-      renderToStaticMarkup(<Footer />),
-      'public/templates/footer-template.html',
-    ),
+    footerTemplate,
   };
-
-  if (cacheKey) {
-    cachedTemplates[cacheKey] = templates;
-  }
-
-  return templates;
 }
 
 function renderTemplate(payload: GeneratePayload) {
