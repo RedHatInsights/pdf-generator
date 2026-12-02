@@ -38,26 +38,18 @@ describe('getHeaderAndFooterTemplates', () => {
     expect(typeof result.footerTemplate).toBe('string');
   });
 
-  it('returns cached templates on subsequent calls without re-reading files', () => {
+  it('does not re-read the template files on subsequent calls', () => {
     const readFileSync = jest.spyOn(fs, 'readFileSync');
 
-    const first = getHeaderAndFooterTemplates();
+    getHeaderAndFooterTemplates();
     const callsAfterFirst = readFileSync.mock.calls.length;
 
-    const second = getHeaderAndFooterTemplates();
-    const callsAfterSecond = readFileSync.mock.calls.length;
-
-    const third = getHeaderAndFooterTemplates();
-    const callsAfterThird = readFileSync.mock.calls.length;
+    getHeaderAndFooterTemplates();
+    getHeaderAndFooterTemplates('lightwell');
 
     // fs.readFileSync should only be called during first call (2 times for header and footer)
     expect(callsAfterFirst).toBeGreaterThan(0);
-    expect(callsAfterSecond).toBe(callsAfterFirst); // No additional calls
-    expect(callsAfterThird).toBe(callsAfterFirst); // No additional calls
-
-    // All calls should return the same reference (cached)
-    expect(first).toBe(second);
-    expect(second).toBe(third);
+    expect(readFileSync.mock.calls.length).toBe(callsAfterFirst);
 
     readFileSync.mockRestore();
   });
@@ -141,7 +133,7 @@ describe('getHeaderAndFooterTemplates', () => {
     expect(result.headerTemplate).not.toContain('Layer_1');
   });
 
-  it('does not cache Lightwell templates with dynamic SVG', () => {
+  it('renders each Lightwell logo SVG it is given', () => {
     const svg1 = '<svg><rect width="10"/></svg>';
     const svg2 = '<svg><rect width="20"/></svg>';
 
@@ -150,7 +142,25 @@ describe('getHeaderAndFooterTemplates', () => {
 
     expect(result1.headerTemplate).toContain(svg1);
     expect(result2.headerTemplate).toContain(svg2);
-    expect(result1).not.toBe(result2);
+  });
+
+  describe('prepared timestamp', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-12-02T23:04:00Z') });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('is the time of each call, in UTC', () => {
+      const first = getHeaderAndFooterTemplates();
+      jest.setSystemTime(new Date('2026-12-03T00:05:00Z'));
+      const second = getHeaderAndFooterTemplates();
+
+      expect(first.headerTemplate).toContain('2 Dec 2026 23:04 UTC');
+      expect(second.headerTemplate).toContain('3 Dec 2026 00:05 UTC');
+    });
   });
 });
 
