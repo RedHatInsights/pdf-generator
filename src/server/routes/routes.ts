@@ -133,6 +133,7 @@ export function getPdfRequestBody(payload: GeneratePayload): PdfRequestBody {
     fetchDataParams,
     additionalData,
     importName,
+    locale,
   } = payload;
   const uuid = crypto.randomUUID();
   const requestURL = new URL(`http://localhost:${config?.webPort}/puppeteer`);
@@ -154,6 +155,7 @@ export function getPdfRequestBody(payload: GeneratePayload): PdfRequestBody {
       JSON.stringify(payload.additionalData),
     );
   }
+  requestURL.searchParams.append('locale', normalizeLocale(locale));
 
   return {
     ...payload,
@@ -450,6 +452,7 @@ router.get(`/preview`, async (req: PreviewHandlerRequest, res) => {
     });
   }
   addProxy();
+  const locale = normalizeLocale(req.query.locale);
   const pdfUrl = new URL(`http://localhost:${config?.webPort}/puppeteer`);
   pdfUrl.searchParams.append('manifestLocation', req.query.manifestLocation);
   pdfUrl.searchParams.append('scope', req.query.scope);
@@ -467,12 +470,10 @@ router.get(`/preview`, async (req: PreviewHandlerRequest, res) => {
       JSON.stringify(req.query.fetchDataParams),
     );
   }
+  pdfUrl.searchParams.append('locale', locale);
 
   try {
-    const pdfBuffer = await previewPdf(
-      pdfUrl.toString(),
-      normalizeLocale(req.query.locale),
-    );
+    const pdfBuffer = await previewPdf(pdfUrl.toString(), locale);
     res.set('Content-Type', 'application/pdf');
     res.status(200).send(Buffer.from(pdfBuffer.buffer));
   } catch (error: unknown) {
