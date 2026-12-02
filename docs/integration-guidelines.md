@@ -52,6 +52,7 @@ pdf-generator is a Node.js/Express service that generates PDFs from React compon
 
 - Multi-stage build: `ubi9/nodejs-22` builder → `ubi9/nodejs-22-minimal` runtime.
 - Chrome dependencies installed via `microdnf` in the runtime stage.
+- `google-droid-sans-fonts` gives Chrome glyphs for Japanese, Korean and Chinese. The build fails if any of the three has no font.
 - Chrome binary copied from Puppeteer cache at `/opt/app-root/src/.cache/puppeteer`.
 - `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` set to `/tmp/.chromium` for rootless operation.
 
