@@ -6,6 +6,7 @@ import { Router, Request } from 'express';
 import httpContext from 'express-http-context';
 import renderTemplate from '../render-template';
 import config from '../../common/config';
+import { normalizeLocale } from '../../common/locales';
 import {
   MANIFEST_ALLOWED_ORIGINS,
   validatePayload,
@@ -468,7 +469,10 @@ router.get(`/preview`, async (req: PreviewHandlerRequest, res) => {
   }
 
   try {
-    const pdfBuffer = await previewPdf(pdfUrl.toString());
+    const pdfBuffer = await previewPdf(
+      pdfUrl.toString(),
+      normalizeLocale(req.query.locale),
+    );
     res.set('Content-Type', 'application/pdf');
     res.status(200).send(Buffer.from(pdfBuffer.buffer));
   } catch (error: unknown) {

@@ -61,13 +61,18 @@ RUN microdnf install -y fontconfig && microdnf clean all \
 # Install Chrome runtime dependencies and strip base-image npm/nodemon
 # (not needed at runtime; their vulnerable transitive deps trigger grype)
 RUN microdnf update -y \
- && microdnf install -y bzip2 fontconfig pango \
+ && microdnf install -y bzip2 fontconfig pango nodejs-full-i18n \
   libXcomposite libXcursor libXdamage \
   libXext libXi libXtst cups-libs \
   libXrandr alsa-lib \
   atk gtk3 libdrm mesa-libgbm libxshmfence \
   nss && microdnf clean all \
  && rm -rf /usr/lib/node_modules /usr/lib/node_modules_22 /usr/bin/npm /usr/bin/npx /usr/bin/nodemon
+
+# The PDF header formats its date for the reader's locale. Without the data in
+# nodejs-full-i18n Node formats every locale as English and reports no error.
+RUN node -e "const month = (locale) => new Intl.DateTimeFormat(locale, { month: 'long' }).format(0); \
+  process.exit(['fr', 'ja', 'ko', 'zh-CN'].some((locale) => month(locale) === month('en')) ? 1 : 0)"
 
 # Copy application artifacts from builder
 COPY --chown=1001:0 --from=builder /pdf-gen/dist ./dist

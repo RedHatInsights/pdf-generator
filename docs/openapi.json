@@ -348,6 +348,11 @@
             "type": "boolean",
             "default": false,
             "description": "is your pdf read like a novel or a powerpoint?"
+          },
+          "locale": {
+            "type": "string",
+            "default": "en",
+            "description": "language of the document: en, fr, ja, ko or zh-CN. Any other value renders in English"
           }
         },
         "example": {
