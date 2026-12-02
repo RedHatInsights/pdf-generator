@@ -2,9 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { GeneratePayload } from '../../common/types';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { IntlProvider, ReactIntlErrorCode } from 'react-intl';
 import Header from './Header';
 import Footer from './Footer';
 import instanceConfig from '../../common/config';
+import { DEFAULT_LOCALE, Locale } from '../../common/locales';
+import { apiLogger } from '../../common/logging';
+import { getMessageCatalog } from '../../locales/messageCatalogs';
 import { safeJsonStringify } from '../utils';
 import { HeaderBrand, resolveHeaderBrand } from './HeaderLogo';
 
@@ -65,23 +69,37 @@ function getBaseTemplates() {
   return baseTemplates;
 }
 
-// The header carries the time the document was prepared, so it is rendered
-// for every document.
-export function getHeaderAndFooterTemplates(
+// The header carries the time the document was prepared, in the reader's
+// language, so it is rendered for every document.
+export async function getHeaderAndFooterTemplates(
   brand: HeaderBrand = 'redhat',
   lightwellSvg?: string | null,
-): {
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<{
   headerTemplate: string;
   footerTemplate: string;
-} {
+}> {
   const { headerBase, footerTemplate } = getBaseTemplates();
+  const messages = await getMessageCatalog(locale);
 
   return {
     headerTemplate: substitutePlaceholder(
       headerBase,
       CONTENT_PLACEHOLDER,
       renderToStaticMarkup(
-        <Header brand={brand} logoSvg={lightwellSvg ?? undefined} />,
+        <IntlProvider
+          locale={locale}
+          defaultLocale={DEFAULT_LOCALE}
+          messages={messages}
+          onError={(error) => {
+            // A message without a translation renders its English default.
+            if (error.code !== ReactIntlErrorCode.MISSING_TRANSLATION) {
+              apiLogger.warning(`PDF header: ${error.message}`);
+            }
+          }}
+        >
+          <Header brand={brand} logoSvg={lightwellSvg ?? undefined} />
+        </IntlProvider>,
       ),
       'public/templates/header-template.html',
     ),
