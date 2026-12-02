@@ -29,6 +29,14 @@ FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:10.2-1788245048@sha256:d
 USER 0
 WORKDIR /pdf-gen
 
+# Japanese, Korean and Chinese text prints as empty boxes without a system font
+# that has the glyphs: the PatternFly web font is Latin only, and the page
+# header and footer cannot load web fonts at all. Fail the build over it.
+RUN microdnf install -y fontconfig google-droid-sans-fonts && microdnf clean all \
+ && for lang in ja ko zh-cn; do \
+      fc-list ":lang=$lang" | grep -q . || { echo "No font for $lang" >&2; exit 1; }; \
+    done
+
 # Install Chrome runtime dependencies and strip base-image npm/nodemon
 # (not needed at runtime; their vulnerable transitive deps trigger grype)
 RUN microdnf update -y \
