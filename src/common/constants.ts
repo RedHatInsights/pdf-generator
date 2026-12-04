@@ -1,1 +1,1 @@
-export const BROWSER_TIMEOUT = 120_000;
+export { BROWSER_TIMEOUT } from './browserClusterOptions';

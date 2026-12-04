@@ -38,6 +38,19 @@ spec:
       # *.chromium.integration.spec.ts is excluded. GitHub Actions installs
       # Chrome and runs the full suite.
       npm run test:no-chromium -- --maxWorkers=1
+  - name: enable-e2e-tests
+    value: "false"
+  - name: e2e-tests-script
+    value: ""
+  - name: run-app-command
+    value: ""
+  - name: run-post-build-smoke
+    value: "true"
+  - name: post-build-smoke-command
+    value: node
+  - name: post-build-smoke-args
+    value:
+    - /pdf-gen/scripts/chrome-smoke.mjs
   pipelineRef:
     params:
     - name: url
@@ -45,7 +58,7 @@ spec:
     - name: revision
       value: main
     - name: pathInRepo
-      value: pipelines/platform-ui/docker-build-run-unit-tests.yaml
+      value: pipelines/platform-ui/docker-build-run-all-tests-v3.yaml
     resolver: git
   taskRunTemplate:
     serviceAccountName: build-pipeline-pdf-generator
