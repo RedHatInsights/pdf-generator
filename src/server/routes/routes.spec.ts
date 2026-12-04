@@ -388,4 +388,24 @@ describe('MOCK_TOKEN auth bypass security (RHCLOUD-49239)', () => {
       }
     }
   });
+
+  it.each([
+    [undefined, 'en'],
+    ['zh_cn', 'zh-CN'],
+    ['de', 'en'],
+  ])(
+    'getPdfRequestBody gives the page locale %p as %p',
+    async (locale, expected) => {
+      const { getPdfRequestBody } = await import('./routes');
+
+      const { url } = getPdfRequestBody({
+        manifestLocation: 'test',
+        module: 'test',
+        scope: 'test',
+        locale,
+      });
+
+      expect(new URL(url).searchParams.get('locale')).toBe(expected);
+    },
+  );
 });

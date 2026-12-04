@@ -1,0 +1,6 @@
+{
+  "preparedAt": {
+    "defaultMessage": "Prepared: {timestamp} UTC",
+    "description": "Header of every PDF page. {timestamp} is the date and time the document was generated, in UTC."
+  }
+}

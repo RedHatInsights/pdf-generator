@@ -33,6 +33,9 @@ npm run circular
 # Validate OpenAPI spec
 npm run api:validate
 
+# Regenerate the translation catalogs after changing src/locales/Messages.ts
+npm run translations
+
 # Start dev server
 npm run start:server
 ```

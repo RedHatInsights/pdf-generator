@@ -302,7 +302,7 @@ The generator builds your template once off-screen, copies the finished elements
 
 Only the first render is printed. Anything that happens after it (an effect, a timer, a request, a state update) is not included, and the copy has no event handlers. Render everything from `asyncData` and `additionalData`.
 
-The template renders on its own, so it only sees context from providers it renders itself. Code that measures the page sees an off-screen tree, and the contents of a `canvas` are not copied.
+The template renders on its own, so it only sees context from providers it renders itself, and the react-intl context described under [Localization](#localization). Code that measures the page sees an off-screen tree, and the contents of a `canvas` are not copied.
 
 The template is mounted on the page as before if it throws, renders nothing, or is still showing a placeholder marked with `data-pdf-loading`.
 
@@ -319,3 +319,36 @@ additionalData: {
 PatternFly positions every table cell (`position: relative`), and Chrome prints each positioned box as its own layer. On large tables that is most of the print time, so the generator leaves body cells of PatternFly tables unpositioned.
 
 Nothing changes unless a cell holds an absolutely positioned child. If one of yours does, set `position: 'relative'` on that cell's `style`.
+
+## Localization
+
+Every request has a `locale`: `en`, `fr`, `ja`, `ko` or `zh-CN`. `chrome.requestPdf` sends the console language, and a `locale` you set on the payload yourself wins. Any other value renders in English.
+
+A template that does nothing about it renders exactly as before.
+
+### Translating a template
+
+The generator wraps your template in a react-intl `IntlProvider` for the locale, so `useIntl`, `FormattedMessage`, `FormattedDate` and the rest work as they do in your app. Supply the translations with a `loadMessages` export next to `fetchData`:
+
+```ts
+export const loadMessages = (locale: string) =>
+  import(`../locales/${locale.toLowerCase()}.json`).then((catalog) => catalog.default);
+```
+
+`loadMessages` is called with a locale other than `en`, at the same time as `fetchData` and before the template renders. It resolves to an object of messages keyed by id.
+
+The report always renders. If `loadMessages` is missing, fails or takes longer than five seconds, every message shows its `defaultMessage`, and so does a single message that is missing from the catalog. Dates and numbers formatted with `FormattedDate`, `FormattedNumber` or the `intl.format*` functions follow the locale either way.
+
+Do not load the messages in a provider of your own. A provider that loads its catalog in an effect renders English first, and with [static render](#static-render) the first render is the one that is printed.
+
+### Without react-intl
+
+The template also receives the locale as a prop:
+
+```TSX
+const PDFTemplate = ({ asyncData, locale }) => (
+  <p>{new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(asyncData.data.created)}</p>
+)
+```
+
+Read the locale from this prop or from `useIntl().locale`. There is no Chrome on the PDF page, so `useChrome()` does not have it.
