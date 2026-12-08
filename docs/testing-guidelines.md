@@ -14,6 +14,23 @@
 - Lint: `npm run lint`
 - Lint with fixes: `npm run lint:fix`
 - Circular dependency check: `npm run circular`
+- Run the Chrome/PDF smoke test: `npm run smoke:chrome`
+
+## Chrome Smoke Test
+
+`npm run smoke:chrome` launches the same `puppeteer-cluster` browser mode and
+Chrome arguments used by the service. It renders a self-contained page, creates
+a PDF, and checks that the PDF can be parsed and contains one page. The script
+uses `CHROMIUM_PATH` when set. In production mode it uses the same
+`getChromiumExecutablePath()` resolver as the service; outside production it
+uses Puppeteer's installed `chrome-headless-shell`.
+
+The runtime image includes the script for execution with the image's Chrome
+installation and production UID 1001. The check covers Chromium startup,
+cluster task execution, page rendering, PDF printing, and cleanup. It does not
+exercise report APIs, identity, S3, or Kafka. The current shared Konflux
+pipeline does not invoke this script yet; it needs a post-build task to run it
+against the image it just built.
 
 ## Test File Location
 
