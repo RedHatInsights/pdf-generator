@@ -5,13 +5,18 @@ const puppeteer = require('puppeteer');
 const { Cluster } = require('puppeteer-cluster');
 const { PDFDocument } = require('pdf-lib');
 const {
+  getChromiumExecutablePath,
+} = require('../src/common/chromiumExecutablePath.js');
+const {
   BROWSER_TIMEOUT,
   getPuppeteerOptions,
 } = require('../src/common/browserClusterOptions.js');
 
 const executablePath =
-  process.env.CHROMIUM_PATH?.trim() ||
-  (await puppeteer.executablePath({ headless: 'shell' }));
+  process.env.CHROMIUM_PATH ||
+  (process.env.NODE_ENV === 'production'
+    ? getChromiumExecutablePath()
+    : await puppeteer.executablePath({ headless: 'shell' }));
 
 const html = `<!doctype html>
 <html lang="en">

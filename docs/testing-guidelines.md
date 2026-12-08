@@ -21,8 +21,9 @@
 `npm run smoke:chrome` launches the same `puppeteer-cluster` browser mode and
 Chrome arguments used by the service. It renders a self-contained page, creates
 a PDF, and checks that the PDF can be parsed and contains one page. The script
-uses `CHROMIUM_PATH` when set; otherwise it uses Puppeteer's installed
-`chrome-headless-shell`.
+uses `CHROMIUM_PATH` when set. In production mode it uses the same
+`getChromiumExecutablePath()` resolver as the service; outside production it
+uses Puppeteer's installed `chrome-headless-shell`.
 
 The runtime image includes the script for execution with the image's Chrome
 installation and production UID 1001. The check covers Chromium startup,
