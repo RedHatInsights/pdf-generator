@@ -62,12 +62,8 @@ const PAYLOAD = {
   module: './BuildExecReport',
 };
 
-/**
- * A federated template, written by hand in the shape a tenant build emits: a
- * plugin manifest and a container on window. It takes React and react-intl
- * from the share scope, as tenants that share them with `import: false` do,
- * so it runs on the generator's copies. Only French has a catalog.
- */
+// A hand-written federated template that takes React and react-intl from the
+// share scope, like a tenant build. Only French has a catalog.
 const LOCALIZED_PAYLOAD = {
   manifestLocation: '/apps/localized/fed-mods.json',
   scope: 'localized',
@@ -447,12 +443,8 @@ describe('previewPdf against real Chromium', () => {
     }
   }, 180000);
 
-  /**
-   * The whole locale path through the real client bundle: the injected locale,
-   * the template's loadMessages, and react-intl context in both render paths.
-   * Static render builds the template outside the page's React tree, so a
-   * provider that only wrapped the app would never reach it.
-   */
+  // Static render builds the template outside the page's React tree, so both
+  // render paths need the react-intl context.
   describe.each([
     ['static render', {}, 'false'],
     ['a mounted template', { staticRender: false }, 'true'],

@@ -11,8 +11,7 @@ jest.mock('../../common/config', () => ({
   },
 }));
 
-// The catalogs in src/locales are delivered by Phrase over time. Pin what
-// exists here, so a delivery does not change what these tests see.
+// Mocked so Phrase deliveries do not change what these tests see.
 const mockCatalogs: Record<string, Record<string, string>> = {
   fr: { preparedAt: 'Préparé le {timestamp} UTC' },
 };

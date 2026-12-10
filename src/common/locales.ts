@@ -1,4 +1,4 @@
-/** Locales the console supports: SUPPORTED_LANGUAGES in insights-chrome. */
+/** Mirrors SUPPORTED_LANGUAGES in insights-chrome. */
 export const SUPPORTED_LOCALES = ['en', 'fr', 'ja', 'ko', 'zh-CN'] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
@@ -6,9 +6,8 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
 
 /**
- * Resolves a requested locale to a supported one. Anything else is English, so
- * an unknown locale never fails a request. Case and `_` are forgiven; a region
- * the console does not offer (`fr-FR`) is not, as in insights-chrome.
+ * Unsupported locales fall back to English. Case and `_` are ignored, but a
+ * region the console does not offer (`fr-FR`) is not matched, as in chrome.
  */
 export function normalizeLocale(locale: unknown): Locale {
   if (typeof locale !== 'string') {

@@ -2,11 +2,8 @@ import { Locale } from '../common/locales';
 
 export type MessageCatalog = Record<string, string>;
 
-/**
- * Translations arrive as `<locale>.json` next to this file, named in lower
- * case. A locale whose catalog has not been delivered has no messages, and
- * renders the English default of each one.
- */
+// Phrase delivers lowercase `<locale>.json` files. Until one arrives, its
+// messages render their English defaults.
 export async function getMessageCatalog(
   locale: Locale,
 ): Promise<MessageCatalog> {

@@ -1,7 +1,7 @@
 import { useIntl } from 'react-intl';
 import messages from '../../locales/Messages';
 
-// A 24-hour clock in every locale, so the time reads correctly next to "UTC".
+// 24-hour clock in every locale, to read correctly next to "UTC".
 const TIMESTAMP_FORMAT: Intl.DateTimeFormatOptions = {
   year: 'numeric',
   month: 'short',

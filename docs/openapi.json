@@ -352,7 +352,7 @@
           "locale": {
             "type": "string",
             "default": "en",
-            "description": "language of the document: en, fr, ja, ko or zh-CN. Any other value renders in English"
+            "description": "Language of the document: en, fr, ja, ko or zh-CN. Any other value renders in English"
           }
         },
         "example": {

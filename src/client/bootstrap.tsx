@@ -44,8 +44,8 @@ if (typeof state.additionalData === 'string') {
 }
 
 const locale = normalizeLocale(state.locale);
-// As in the console: the language asked for. `lang` is set once the template's
-// messages are in, to the language the document is actually written in.
+// The requested language, as in the console. `lang` is set below, to the
+// language the document is actually written in.
 document.documentElement.dataset.consoleLanguage = locale;
 
 const isLightwellBrand = state.additionalData?.headerBrand === 'lightwell';
@@ -124,12 +124,8 @@ type AsyncState = {
   rendered?: HTMLElement;
 };
 
-/**
- * The react-intl context of a template. Static render builds the template in a
- * root of its own, which sees no provider on this page, so this wraps the
- * template itself. The messages are loaded before it renders: only the first
- * render is printed.
- */
+// Wraps the template itself: static render builds it in its own React root,
+// outside any provider on the page.
 const TemplateIntl = ({
   messages,
   children,
@@ -139,7 +135,6 @@ const TemplateIntl = ({
     defaultLocale={DEFAULT_LOCALE}
     messages={messages}
     onError={(error) => {
-      // A message without a translation renders its English default.
       if (error.code !== ReactIntlErrorCode.MISSING_TRANSLATION) {
         console.error(error);
       }

@@ -2,22 +2,16 @@ import { DEFAULT_LOCALE, Locale } from '../common/locales';
 
 export type TemplateMessages = Record<string, string>;
 
-/** Optional template export, next to `fetchData`. */
 export type LoadMessages = (
   locale: Locale,
 ) => TemplateMessages | Promise<TemplateMessages>;
 
-/** A translation that never arrives must not hold up the report. */
 export const LOAD_MESSAGES_TIMEOUT = 5000;
 
 const isMessages = (messages: unknown): messages is TemplateMessages =>
   typeof messages === 'object' && messages !== null && !Array.isArray(messages);
 
-/**
- * Asks the template for its messages in `locale`. Whatever goes wrong, the
- * report still renders: without messages the template shows the default of
- * each one. English is the default, so it is never asked for.
- */
+/** Never throws: on any failure the template renders its default messages. */
 export async function loadTemplateMessages(
   loadMessages: LoadMessages | undefined,
   locale: Locale,

@@ -1,6 +1,6 @@
 import { getMessageCatalog } from './messageCatalogs';
 
-// The real catalogs are delivered by Phrase over time, so both cases are pinned.
+// Mocked so Phrase deliveries do not change what these tests see.
 jest.mock('./zh-cn.json', () => ({ preparedAt: '编制时间：{timestamp} UTC' }), {
   virtual: true,
 });

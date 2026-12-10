@@ -44,7 +44,7 @@ function substitutePlaceholder(
   return template.replace(placeholder, () => replacement);
 }
 
-// The template files and the footer never change, so they are read once.
+// Only the header changes per document, so the rest is read once.
 function getBaseTemplates() {
   if (!baseTemplates) {
     const root = process.cwd();
@@ -69,8 +69,6 @@ function getBaseTemplates() {
   return baseTemplates;
 }
 
-// The header carries the time the document was prepared, in the reader's
-// language, so it is rendered for every document.
 export async function getHeaderAndFooterTemplates(
   brand: HeaderBrand = 'redhat',
   lightwellSvg?: string | null,
@@ -92,7 +90,6 @@ export async function getHeaderAndFooterTemplates(
           defaultLocale={DEFAULT_LOCALE}
           messages={messages}
           onError={(error) => {
-            // A message without a translation renders its English default.
             if (error.code !== ReactIntlErrorCode.MISSING_TRANSLATION) {
               apiLogger.warning(`PDF header: ${error.message}`);
             }

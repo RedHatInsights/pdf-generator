@@ -2,7 +2,7 @@
   "preset": "hcc-ui",
   "sourceCatalog": {
     "path": "locales/translation-template.json",
-    "filename": "crc-pdf-generator.ui.en.json"
+    "filename": "pdf-generator.ui.en.json"
   },
   "targetLocales": [
     {
