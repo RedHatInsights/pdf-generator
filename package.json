@@ -6,7 +6,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/client-s3": "^3.1186.0",
     "@openshift/dynamic-plugin-sdk": "^8.2.0",
     "@patternfly/patternfly": "^6.7.0",
     "pf-5-styles": "npm:@patternfly/patternfly@^5.4.2",
