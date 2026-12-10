@@ -56,6 +56,7 @@ COPY --chown=1001:0 --from=builder /pdf-gen/package.json ./package.json
 COPY --chown=1001:0 --from=builder /pdf-gen/public ./public
 COPY --chown=1001:0 --from=builder /pdf-gen/docs/openapi.json ./docs/openapi.json
 COPY --chown=1001:0 scripts/chrome-smoke.mjs ./scripts/chrome-smoke.mjs
+COPY --chown=1001:0 scripts/check-i18n-runtime.sh ./scripts/check-i18n-runtime.sh
 COPY --chown=1001:0 src/common/browserClusterOptions.js ./src/common/browserClusterOptions.js
 COPY --chown=1001:0 src/common/chromiumExecutablePath.js ./src/common/chromiumExecutablePath.js
 
@@ -74,8 +75,7 @@ RUN chown -R 1001:0 /pdf-gen && chmod -R g=u /pdf-gen && \
 USER 1001
 
 # Fails the build if the runtime user cannot render every console language.
-RUN --mount=type=bind,source=scripts/check-i18n-runtime.sh,target=/tmp/check-i18n-runtime.sh \
-    sh /tmp/check-i18n-runtime.sh
+RUN sh scripts/check-i18n-runtime.sh
 
 EXPOSE 8000
 CMD ["node", "./dist/server.js"]
