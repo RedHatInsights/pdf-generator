@@ -52,6 +52,7 @@ pdf-generator is a Node.js/Express service that generates PDFs from React compon
 
 - Multi-stage build: `ubi9/nodejs-22` builder → `ubi9/nodejs-22-minimal` runtime.
 - Chrome dependencies installed via `microdnf` in the runtime stage.
+- Noto Sans CJK 2.004 (Regular and Bold, SIL OFL 1.1) gives Chrome glyphs for Japanese, Korean and Chinese. UBI 10 has no CJK font package, so the Dockerfile downloads the upstream files with `ADD --checksum`; they match Fedora's `google-noto-sans-cjk-fonts`. `config/fontconfig/65-noto-sans-cjk.conf` picks the Japanese, Korean or Simplified Chinese face from the page's `lang`. `scripts/check-i18n-runtime.sh` fails the build if a language resolves to the wrong font or Node lacks locale data.
 - Chrome binary copied from Puppeteer cache at `/opt/app-root/src/.cache/puppeteer`.
 - `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` set to `/tmp/.chromium` for rootless operation.
 

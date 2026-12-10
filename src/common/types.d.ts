@@ -14,6 +14,7 @@ export type GeneratePayload = {
   fetchDataParams?: Record<string, unknown>;
   additionalData?: Record<string, unknown>;
   landscape?: boolean;
+  locale?: string;
   identity?: string;
   authCookie?: string;
 };

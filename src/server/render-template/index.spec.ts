@@ -11,6 +11,14 @@ jest.mock('../../common/config', () => ({
   },
 }));
 
+// Mocked so Phrase deliveries do not change what these tests see.
+const mockCatalogs: Record<string, Record<string, string>> = {
+  fr: { preparedAt: 'Préparé le {timestamp} UTC' },
+};
+jest.mock('../../locales/messageCatalogs', () => ({
+  getMessageCatalog: async (locale: string) => mockCatalogs[locale] ?? {},
+}));
+
 // We need to import after mocking dependencies
 let getHeaderAndFooterTemplates: typeof import('./index').getHeaderAndFooterTemplates;
 
@@ -29,8 +37,8 @@ describe('getHeaderAndFooterTemplates', () => {
     getHeaderAndFooterTemplates = mod.getHeaderAndFooterTemplates;
   });
 
-  it('reads template files on first call', () => {
-    const result = getHeaderAndFooterTemplates();
+  it('reads template files on first call', async () => {
+    const result = await getHeaderAndFooterTemplates();
 
     expect(result).toHaveProperty('headerTemplate');
     expect(result).toHaveProperty('footerTemplate');
@@ -38,39 +46,31 @@ describe('getHeaderAndFooterTemplates', () => {
     expect(typeof result.footerTemplate).toBe('string');
   });
 
-  it('returns cached templates on subsequent calls without re-reading files', () => {
+  it('does not re-read the template files on subsequent calls', async () => {
     const readFileSync = jest.spyOn(fs, 'readFileSync');
 
-    const first = getHeaderAndFooterTemplates();
+    await getHeaderAndFooterTemplates();
     const callsAfterFirst = readFileSync.mock.calls.length;
 
-    const second = getHeaderAndFooterTemplates();
-    const callsAfterSecond = readFileSync.mock.calls.length;
-
-    const third = getHeaderAndFooterTemplates();
-    const callsAfterThird = readFileSync.mock.calls.length;
+    await getHeaderAndFooterTemplates();
+    await getHeaderAndFooterTemplates('lightwell');
 
     // fs.readFileSync should only be called during first call (2 times for header and footer)
     expect(callsAfterFirst).toBeGreaterThan(0);
-    expect(callsAfterSecond).toBe(callsAfterFirst); // No additional calls
-    expect(callsAfterThird).toBe(callsAfterFirst); // No additional calls
-
-    // All calls should return the same reference (cached)
-    expect(first).toBe(second);
-    expect(second).toBe(third);
+    expect(readFileSync.mock.calls.length).toBe(callsAfterFirst);
 
     readFileSync.mockRestore();
   });
 
-  it('templates contain rendered content', () => {
-    const result = getHeaderAndFooterTemplates();
+  it('templates contain rendered content', async () => {
+    const result = await getHeaderAndFooterTemplates();
 
     // Both should have content (rendered React components)
     expect(result.headerTemplate.length).toBeGreaterThan(0);
     expect(result.footerTemplate.length).toBeGreaterThan(0);
   });
 
-  it('substitutes the content placeholder in both templates', () => {
+  it('substitutes the content placeholder in both templates', async () => {
     // Same silent-no-op hazard as renderTemplate: these are String.replace calls
     // against HTML read off disk. Asserting only that the placeholder is gone
     // afterwards would also pass if the template stopped containing it, so pin
@@ -89,8 +89,8 @@ describe('getHeaderAndFooterTemplates', () => {
     };
 
     const rendered = [
-      getHeaderAndFooterTemplates(),
-      getHeaderAndFooterTemplates('lightwell'),
+      await getHeaderAndFooterTemplates(),
+      await getHeaderAndFooterTemplates('lightwell'),
     ];
 
     for (const part of ['headerTemplate', 'footerTemplate'] as const) {
@@ -102,7 +102,7 @@ describe('getHeaderAndFooterTemplates', () => {
     }
   });
 
-  it('throws when a template has no content placeholder', () => {
+  it('throws when a template has no content placeholder', async () => {
     // Directly pins the failure mode the assertions above only imply: a
     // substitution that no longer matches must raise, not quietly return the
     // template and render an empty header or footer.
@@ -111,46 +111,95 @@ describe('getHeaderAndFooterTemplates', () => {
       .mockReturnValue('<html><body>no placeholder here</body></html>');
 
     try {
-      expect(() => getHeaderAndFooterTemplates()).toThrow(/not found/);
+      await expect(getHeaderAndFooterTemplates()).rejects.toThrow(/not found/);
     } finally {
       readFileSync.mockRestore();
     }
   });
 
-  it('renders the Red Hat logo by default', () => {
-    const result = getHeaderAndFooterTemplates();
+  it('renders the Red Hat logo by default', async () => {
+    const result = await getHeaderAndFooterTemplates();
 
     expect(result.headerTemplate).toContain('Layer_1');
     expect(result.headerTemplate).not.toContain('Lightwell');
   });
 
-  it('renders Lightwell text-only header when no SVG is provided', () => {
-    const result = getHeaderAndFooterTemplates('lightwell');
+  it('renders Lightwell text-only header when no SVG is provided', async () => {
+    const result = await getHeaderAndFooterTemplates('lightwell');
 
     expect(result.headerTemplate).toContain('Lightwell');
     expect(result.headerTemplate).not.toContain('Layer_1');
     expect(result.headerTemplate).not.toContain('<svg');
   });
 
-  it('renders Lightwell header with logo SVG when provided', () => {
+  it('renders Lightwell header with logo SVG when provided', async () => {
     const fakeSvg = '<svg viewBox="0 0 100 100"><circle r="10"/></svg>';
-    const result = getHeaderAndFooterTemplates('lightwell', fakeSvg);
+    const result = await getHeaderAndFooterTemplates('lightwell', fakeSvg);
 
     expect(result.headerTemplate).toContain('Lightwell');
     expect(result.headerTemplate).toContain(fakeSvg);
     expect(result.headerTemplate).not.toContain('Layer_1');
   });
 
-  it('does not cache Lightwell templates with dynamic SVG', () => {
+  it('renders each Lightwell logo SVG it is given', async () => {
     const svg1 = '<svg><rect width="10"/></svg>';
     const svg2 = '<svg><rect width="20"/></svg>';
 
-    const result1 = getHeaderAndFooterTemplates('lightwell', svg1);
-    const result2 = getHeaderAndFooterTemplates('lightwell', svg2);
+    const result1 = await getHeaderAndFooterTemplates('lightwell', svg1);
+    const result2 = await getHeaderAndFooterTemplates('lightwell', svg2);
 
     expect(result1.headerTemplate).toContain(svg1);
     expect(result2.headerTemplate).toContain(svg2);
-    expect(result1).not.toBe(result2);
+  });
+
+  describe('prepared timestamp', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-12-02T23:04:00Z') });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('is the time of each call, in UTC', async () => {
+      const first = await getHeaderAndFooterTemplates();
+      jest.setSystemTime(new Date('2026-12-03T00:05:00Z'));
+      const second = await getHeaderAndFooterTemplates();
+
+      expect(first.headerTemplate).toContain(
+        'Prepared: Dec 2, 2026, 23:04 UTC',
+      );
+      expect(second.headerTemplate).toContain(
+        'Prepared: Dec 3, 2026, 00:05 UTC',
+      );
+    });
+
+    it.each([
+      ['ja', 'Prepared: 2026年12月2日 23:04 UTC'],
+      ['ko', 'Prepared: 2026년 12월 2일 23:04 UTC'],
+      ['zh-CN', 'Prepared: 2026年12月2日 23:04 UTC'],
+    ] as const)(
+      'formats the date for %p and keeps the English label without a catalog',
+      async (locale, expected) => {
+        const { headerTemplate } = await getHeaderAndFooterTemplates(
+          'redhat',
+          null,
+          locale,
+        );
+
+        expect(headerTemplate).toContain(expected);
+      },
+    );
+
+    it('translates the label of a locale with a catalog', async () => {
+      const { headerTemplate } = await getHeaderAndFooterTemplates(
+        'redhat',
+        null,
+        'fr',
+      );
+
+      expect(headerTemplate).toContain('Préparé le 2 déc. 2026, 23:04 UTC');
+    });
   });
 });
 

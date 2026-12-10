@@ -2,13 +2,14 @@ import type { Page } from 'puppeteer';
 import { pageHeight, pageWidth, setWindowProperty } from './helpers';
 import config from '../common/config';
 import { getDevMockToken } from '../common/devMockToken';
+import { Locale } from '../common/locales';
 import { getHeaderAndFooterTemplates } from '../server/render-template';
 import { apiLogger } from '../common/logging';
 import { cluster } from '../server/cluster';
 import { BROWSER_TIMEOUT } from '../common/constants';
 import { trackRequests, waitForPageReady } from './pageReady';
 
-const previewPdf = async (url: string): Promise<Buffer> => {
+const previewPdf = async (url: string, locale?: Locale): Promise<Buffer> => {
   const pdf = await cluster.execute(async ({ page }: { page: Page }) => {
     try {
       page.on('console', (msg) =>
@@ -54,7 +55,8 @@ const previewPdf = async (url: string): Promise<Buffer> => {
 
       await waitForPageReady(page, requests);
 
-      const { headerTemplate, footerTemplate } = getHeaderAndFooterTemplates();
+      const { headerTemplate, footerTemplate } =
+        await getHeaderAndFooterTemplates('redhat', null, locale);
 
       return await page.pdf({
         format: 'a4',

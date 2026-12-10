@@ -6,8 +6,10 @@ import ScalprumProvider, {
   ScalprumComponentProps,
 } from '@scalprum/react-core';
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
-import { ComponentType, useEffect, useState } from 'react';
+import { ComponentType, PropsWithChildren, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { IntlProvider, ReactIntlErrorCode } from 'react-intl';
+import { DEFAULT_LOCALE, Locale, normalizeLocale } from '../common/locales';
 import { GeneratePayload } from '../common/types';
 import {
   ServiceNames,
@@ -17,9 +19,13 @@ import { resolveInternalRouteKey } from '../common/integrationEndpoints';
 import FetchErrorFallback from './FetchErrorFallback';
 import { PDF_LOADING_ATTR, markPdfReady } from './pdfReady';
 import { renderStatically, usesStaticRender } from './staticRender';
+import {
+  LoadMessages,
+  TemplateMessages,
+  loadTemplateMessages,
+} from './templateMessages';
 
 import 'react/jsx-runtime';
-import 'react-intl';
 
 declare global {
   interface Window {
@@ -36,6 +42,11 @@ if (typeof state.fetchDataParams === 'string') {
 if (typeof state.additionalData === 'string') {
   state.additionalData = JSON.parse(state.additionalData);
 }
+
+const locale = normalizeLocale(state.locale);
+// The requested language, as in the console. `lang` is set below, to the
+// language the document is actually written in.
+document.documentElement.dataset.consoleLanguage = locale;
 
 const isLightwellBrand = state.additionalData?.headerBrand === 'lightwell';
 
@@ -101,17 +112,42 @@ type FetchData = (
 type TemplateProps = {
   asyncData: { data: unknown };
   additionalData: Record<string, unknown> | undefined;
+  locale: Locale;
 };
 
 type AsyncState = {
   loading: boolean;
   error: unknown;
   data: unknown;
+  messages?: TemplateMessages;
   /** The template as static DOM; unset when it is mounted instead. */
   rendered?: HTMLElement;
 };
 
-async function renderTemplateStatically(data: unknown) {
+// Wraps the template itself: static render builds it in its own React root,
+// outside any provider on the page.
+const TemplateIntl = ({
+  messages,
+  children,
+}: PropsWithChildren<{ messages?: TemplateMessages }>) => (
+  <IntlProvider
+    locale={locale}
+    defaultLocale={DEFAULT_LOCALE}
+    messages={messages}
+    onError={(error) => {
+      if (error.code !== ReactIntlErrorCode.MISSING_TRANSLATION) {
+        console.error(error);
+      }
+    }}
+  >
+    {children}
+  </IntlProvider>
+);
+
+async function renderTemplateStatically(
+  data: unknown,
+  messages?: TemplateMessages,
+) {
   if (!usesStaticRender(state.additionalData)) {
     return undefined;
   }
@@ -121,10 +157,15 @@ async function renderTemplateStatically(data: unknown) {
       state.module,
       state.importName,
     );
-    return renderStatically(Template, {
-      asyncData: { data },
-      additionalData: state.additionalData,
-    });
+    return renderStatically(
+      <TemplateIntl messages={messages}>
+        <Template
+          asyncData={{ data }}
+          additionalData={state.additionalData}
+          locale={locale}
+        />
+      </TemplateIntl>,
+    );
   } catch (error) {
     // Mounting reports a template that cannot load, as it always has.
     console.error(error);
@@ -165,12 +206,19 @@ const MetadataWrapper = () => {
             '(not on fetchDataParams)',
         })}`,
       );
-      const data = fn
-        ? await fn(createAxiosRequest, state.fetchDataParams)
-        : null;
-      const rendered = await renderTemplateStatically(data);
+      const loadMessages = await getModule<LoadMessages | undefined>(
+        state.scope,
+        state.module,
+        'loadMessages',
+      );
+      const [data, messages] = await Promise.all([
+        fn ? fn(createAxiosRequest, state.fetchDataParams) : null,
+        loadTemplateMessages(loadMessages, locale),
+      ]);
+      document.documentElement.lang = messages ? locale : DEFAULT_LOCALE;
+      const rendered = await renderTemplateStatically(data, messages);
 
-      setAsyncState({ loading: false, error: null, data, rendered });
+      setAsyncState({ loading: false, error: null, data, messages, rendered });
     } catch (error) {
       setAsyncState({ loading: false, error, data: null });
     }
@@ -179,7 +227,7 @@ const MetadataWrapper = () => {
     getFetchMetadata();
   }, []);
 
-  const { error, loading, data, rendered } = asyncState;
+  const { error, loading, data, messages, rendered } = asyncState;
 
   // Data (or an error) is in. The generator takes it from here: it waits for
   // the template to mount and settle. Loading placeholders carry
@@ -212,15 +260,10 @@ const MetadataWrapper = () => {
     );
   }
 
-  const props: ScalprumComponentProps<
-    Record<string, any>,
-    {
-      asyncData: { data: unknown };
-      additionalData: Record<string, unknown> | undefined;
-    }
-  > = {
+  const props: ScalprumComponentProps<Record<string, any>, TemplateProps> = {
     asyncData: { data },
     additionalData: state.additionalData,
+    locale,
     scope: state.scope,
     module: state.module,
     importName: state.importName,
@@ -230,7 +273,9 @@ const MetadataWrapper = () => {
   return (
     // ensure CSS scope is applied
     <div className={state.scope}>
-      <ScalprumComponent {...props} />
+      <TemplateIntl messages={messages}>
+        <ScalprumComponent {...props} />
+      </TemplateIntl>
     </div>
   );
 };

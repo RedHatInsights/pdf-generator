@@ -40,6 +40,15 @@ RUN microdnf update -y \
   nss && microdnf clean all \
  && rm -rf /usr/lib/node_modules /usr/lib/node_modules_22 /usr/bin/npm /usr/bin/npx /usr/bin/nodemon
 
+# Noto Sans CJK 2.004 for Japanese, Korean and Chinese: the same files as Fedora's
+# google-noto-sans-cjk-fonts, which UBI 10 does not ship.
+ARG NOTO=https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004
+ADD --checksum=sha256:b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a $NOTO/Sans/OTC/NotoSansCJK-Regular.ttc /usr/share/fonts/noto-sans-cjk/
+ADD --checksum=sha256:faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb $NOTO/Sans/OTC/NotoSansCJK-Bold.ttc /usr/share/fonts/noto-sans-cjk/
+ADD --checksum=sha256:6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2 $NOTO/LICENSE /usr/share/fonts/noto-sans-cjk/
+COPY config/fontconfig/65-noto-sans-cjk.conf /etc/fonts/conf.d/
+RUN chmod -R a+rX /usr/share/fonts/noto-sans-cjk && fc-cache -f
+
 # Copy application artifacts from builder
 COPY --chown=1001:0 --from=builder /pdf-gen/dist ./dist
 COPY --chown=1001:0 --from=builder /pdf-gen/node_modules ./node_modules
@@ -47,6 +56,7 @@ COPY --chown=1001:0 --from=builder /pdf-gen/package.json ./package.json
 COPY --chown=1001:0 --from=builder /pdf-gen/public ./public
 COPY --chown=1001:0 --from=builder /pdf-gen/docs/openapi.json ./docs/openapi.json
 COPY --chown=1001:0 scripts/chrome-smoke.mjs ./scripts/chrome-smoke.mjs
+COPY --chown=1001:0 scripts/check-i18n-runtime.sh ./scripts/check-i18n-runtime.sh
 COPY --chown=1001:0 src/common/browserClusterOptions.js ./src/common/browserClusterOptions.js
 COPY --chown=1001:0 src/common/chromiumExecutablePath.js ./src/common/chromiumExecutablePath.js
 
@@ -63,6 +73,9 @@ ENV DEBUG=puppeteer-cluster:*
 RUN chown -R 1001:0 /pdf-gen && chmod -R g=u /pdf-gen && \
     chmod -R g=u /opt/app-root/src/.cache/puppeteer
 USER 1001
+
+# Fails the build if the runtime user cannot render every console language.
+RUN sh scripts/check-i18n-runtime.sh
 
 EXPOSE 8000
 CMD ["node", "./dist/server.js"]
