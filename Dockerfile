@@ -1,5 +1,5 @@
 # Stage 1: Build
-FROM registry.access.redhat.com/ubi10/nodejs-22:10.2-1788329676@sha256:b0c5f09854f6d56eb8651290723f0a9cc088c00ce52d3597ad52eced0e50cda5 AS builder
+FROM registry.access.redhat.com/ubi10/nodejs-22:10.3-1796906979@sha256:d8c7e2f60dbb086573e135be23c0ba80d8ae3a6c98d8d541dfa27cbcfd9769e9 AS builder
 
 USER 0
 WORKDIR /pdf-gen
