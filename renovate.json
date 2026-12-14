@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>RedHatInsights/shared-workflows//renovate/frontend"],
+  "ignoreDeps": ["fullsend-ai/fullsend"],
   "packageRules": [
     {
       "description": "Track UBI9 Node.js base image security updates as a group",
