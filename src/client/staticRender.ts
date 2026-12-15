@@ -1,4 +1,4 @@
-import { ComponentType, createElement } from 'react';
+import { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { PDF_LOADING_ATTR } from './pdfReady';
@@ -20,16 +20,15 @@ export const usesStaticRender = (additionalData?: Record<string, unknown>) =>
  * Returns undefined to have the template mounted on the page instead: when it
  * throws, renders nothing, or is still showing a loading placeholder.
  */
-export function renderStatically<Props extends object>(
-  Template: ComponentType<Props>,
-  props: Props,
+export function renderStatically(
+  template: ReactElement,
 ): HTMLElement | undefined {
   const container = document.createElement('div');
   const root = createRoot(container);
   try {
     // Render now instead of on React's schedule, so the elements exist before
     // they are copied. https://react.dev/reference/react-dom/flushSync
-    flushSync(() => root.render(createElement(Template, props)));
+    flushSync(() => root.render(template));
     const stillLoading = container.querySelector(`[${PDF_LOADING_ATTR}]`);
     if (!container.hasChildNodes() || stillLoading) {
       return undefined;

@@ -57,6 +57,7 @@
     }
   },
   "devDependencies": {
+    "@formatjs/cli": "^6.23.2",
     "@jest/globals": "^29.7.0",
     "@redhat-cloud-services/eslint-config-redhat-cloud-services": "3.2.0",
     "@quobix/vacuum": "^0.28.3",
@@ -112,7 +113,11 @@
     "test:no-chromium": "jest --config jest.config.js --testPathIgnorePatterns=\"chromium\\.integration\\.spec\\.ts\"",
     "test:integration": "jest --config jest.config.js --testPathPattern=\"integration\\.spec\\.ts$\"",
     "smoke:chrome": "node scripts/chrome-smoke.mjs",
-    "api:validate": "npx vacuum lint  -d ./docs/openapi.json"
+    "api:validate": "npx vacuum lint  -d ./docs/openapi.json",
+    "translations": "npm run translations:extract && npm run translations:compile",
+    "translations:extract": "formatjs extract ./src/locales/Messages.ts --out-file ./locales/translation-template.json",
+    "translations:compile": "formatjs compile ./locales/translation-template.json --out-file ./src/locales/en.json",
+    "translations:validate": "i18n-pipeline validate-project --config .github/i18n/catalog-validation.json"
   },
   "watch": {
     "build": {

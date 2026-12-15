@@ -67,7 +67,7 @@ const render = <T>(scenario: string, probe: string) =>
   page.evaluate(`(() => {
     const h = React.createElement;
     const Template = (${scenario})(h);
-    const rendered = staticRender.renderStatically(Template, {});
+    const rendered = staticRender.renderStatically(h(Template));
     return rendered ? (${probe})(rendered) : null;
   })()`) as Promise<T | null>;
 

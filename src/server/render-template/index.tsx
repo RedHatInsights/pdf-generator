@@ -2,18 +2,20 @@ import fs from 'fs';
 import path from 'path';
 import { GeneratePayload } from '../../common/types';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { IntlProvider, ReactIntlErrorCode } from 'react-intl';
 import Header from './Header';
 import Footer from './Footer';
 import instanceConfig from '../../common/config';
+import { DEFAULT_LOCALE, Locale } from '../../common/locales';
+import { apiLogger } from '../../common/logging';
+import { getMessageCatalog } from '../../locales/messageCatalogs';
 import { safeJsonStringify } from '../utils';
 import { HeaderBrand, resolveHeaderBrand } from './HeaderLogo';
 
 export type { HeaderBrand };
 export { resolveHeaderBrand };
 
-const cachedTemplates: Partial<
-  Record<string, { headerTemplate: string; footerTemplate: string }>
-> = {};
+let baseTemplates: { headerBase: string; footerTemplate: string } | undefined;
 
 // These placeholders live in HTML produced elsewhere — a bundler for index.html,
 // files on disk for the header and footer — so they are not guaranteed to survive
@@ -42,57 +44,64 @@ function substitutePlaceholder(
   return template.replace(placeholder, () => replacement);
 }
 
-export function getHeaderAndFooterTemplates(
+// Only the header changes per document, so the rest is read once.
+function getBaseTemplates() {
+  if (!baseTemplates) {
+    const root = process.cwd();
+    const headerBase = fs.readFileSync(
+      path.resolve(root, 'public/templates/header-template.html'),
+      { encoding: 'utf-8' },
+    );
+    const footerBase = fs.readFileSync(
+      path.resolve(root, 'public/templates/footer-template.html'),
+      { encoding: 'utf-8' },
+    );
+    baseTemplates = {
+      headerBase,
+      footerTemplate: substitutePlaceholder(
+        footerBase,
+        CONTENT_PLACEHOLDER,
+        renderToStaticMarkup(<Footer />),
+        'public/templates/footer-template.html',
+      ),
+    };
+  }
+  return baseTemplates;
+}
+
+export async function getHeaderAndFooterTemplates(
   brand: HeaderBrand = 'redhat',
   lightwellSvg?: string | null,
-): {
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<{
   headerTemplate: string;
   footerTemplate: string;
-} {
-  // Lightwell with a logo SVG is dynamic (sourced from frontend-assets at runtime),
-  // so we skip caching for that case. Red Hat and Lightwell-without-logo are static.
-  const cacheKey = brand === 'lightwell' && lightwellSvg ? null : brand;
+}> {
+  const { headerBase, footerTemplate } = getBaseTemplates();
+  const messages = await getMessageCatalog(locale);
 
-  if (cacheKey) {
-    const cached = cachedTemplates[cacheKey];
-    if (cached) {
-      return cached;
-    }
-  }
-
-  const root = process.cwd();
-  const headerBase = fs.readFileSync(
-    path.resolve(root, 'public/templates/header-template.html'),
-    { encoding: 'utf-8' },
-  );
-
-  const footerBase = fs.readFileSync(
-    path.resolve(root, 'public/templates/footer-template.html'),
-    { encoding: 'utf-8' },
-  );
-
-  const templates = {
+  return {
     headerTemplate: substitutePlaceholder(
       headerBase,
       CONTENT_PLACEHOLDER,
       renderToStaticMarkup(
-        <Header brand={brand} logoSvg={lightwellSvg ?? undefined} />,
+        <IntlProvider
+          locale={locale}
+          defaultLocale={DEFAULT_LOCALE}
+          messages={messages}
+          onError={(error) => {
+            if (error.code !== ReactIntlErrorCode.MISSING_TRANSLATION) {
+              apiLogger.warning(`PDF header: ${error.message}`);
+            }
+          }}
+        >
+          <Header brand={brand} logoSvg={lightwellSvg ?? undefined} />
+        </IntlProvider>,
       ),
       'public/templates/header-template.html',
     ),
-    footerTemplate: substitutePlaceholder(
-      footerBase,
-      CONTENT_PLACEHOLDER,
-      renderToStaticMarkup(<Footer />),
-      'public/templates/footer-template.html',
-    ),
+    footerTemplate,
   };
-
-  if (cacheKey) {
-    cachedTemplates[cacheKey] = templates;
-  }
-
-  return templates;
 }
 
 function renderTemplate(payload: GeneratePayload) {

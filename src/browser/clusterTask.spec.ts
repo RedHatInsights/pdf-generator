@@ -316,6 +316,7 @@ describe('generatePdf', () => {
       expect(getHeaderAndFooterTemplates).toHaveBeenCalledWith(
         'lightwell',
         fakeSvg,
+        'en',
       );
       expect(mockPage.pdf).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -348,6 +349,7 @@ describe('generatePdf', () => {
       expect(getHeaderAndFooterTemplates).toHaveBeenCalledWith(
         'lightwell',
         null,
+        'en',
       );
     });
 
@@ -358,11 +360,37 @@ describe('generatePdf', () => {
 
       await generatePdf(makePdfRequest(), 'coll-1', 1, makeTokenManager());
 
-      expect(getHeaderAndFooterTemplates).toHaveBeenCalledWith('redhat', null);
+      expect(getHeaderAndFooterTemplates).toHaveBeenCalledWith(
+        'redhat',
+        null,
+        'en',
+      );
       expect(mockPage.pdf).toHaveBeenCalledWith(
         expect.objectContaining({
           margin: { top: '54px', bottom: '54px' },
         }),
+      );
+    });
+
+    it.each([
+      ['zh_cn', 'zh-CN'],
+      ['de', 'en'],
+    ])('renders the header for locale %p as %p', async (locale, expected) => {
+      const { getHeaderAndFooterTemplates } = jest.requireMock(
+        '../server/render-template',
+      );
+
+      await generatePdf(
+        makePdfRequest({ locale }),
+        'coll-1',
+        1,
+        makeTokenManager(),
+      );
+
+      expect(getHeaderAndFooterTemplates).toHaveBeenCalledWith(
+        'redhat',
+        null,
+        expected,
       );
     });
 

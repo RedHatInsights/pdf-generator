@@ -14,6 +14,7 @@ import {
   resolveHeaderBrand,
 } from '../server/render-template';
 import config from '../common/config';
+import { normalizeLocale } from '../common/locales';
 import { store } from '../common/store';
 import { UpdateStatus, isValidPageResponse } from '../server/utils';
 import { PdfGenerationError } from '../server/errors';
@@ -53,6 +54,7 @@ async function runPageTask(
     fetchDataParams,
     additionalData,
     landscape = false,
+    locale,
     uuid: componentId,
   }: PdfRequestBody,
   collectionId: string,
@@ -308,10 +310,12 @@ async function runPageTask(
           }
         }
 
-        const { headerTemplate, footerTemplate } = getHeaderAndFooterTemplates(
-          brand,
-          lightwellSvg,
-        );
+        const { headerTemplate, footerTemplate } =
+          await getHeaderAndFooterTemplates(
+            brand,
+            lightwellSvg,
+            normalizeLocale(locale),
+          );
 
         // No `path`: the PDF is uploaded from memory, never written to disk.
         const buffer = await page.pdf({

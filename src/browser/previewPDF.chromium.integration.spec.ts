@@ -62,6 +62,66 @@ const PAYLOAD = {
   module: './BuildExecReport',
 };
 
+// A hand-written federated template that takes React and react-intl from the
+// share scope, like a tenant build. Only French has a catalog.
+const LOCALIZED_PAYLOAD = {
+  manifestLocation: '/apps/localized/fed-mods.json',
+  scope: 'localized',
+  module: './Report',
+};
+
+const LOCALIZED_TEMPLATE: Record<string, { type: string; body: string }> = {
+  '/apps/localized/fed-mods.json': {
+    type: 'application/json',
+    body: JSON.stringify({
+      name: 'localized',
+      version: '1.0.0',
+      extensions: [],
+      registrationMethod: 'custom',
+      baseURL: 'auto',
+      loadScripts: ['remote.js'],
+    }),
+  },
+  '/apps/localized/remote.js': {
+    type: 'application/javascript',
+    body: `window.localized = {
+      init(shareScope) {
+        this.shareScope = shareScope;
+      },
+      async get() {
+        const shared = async (name) =>
+          (await Object.values(this.shareScope[name])[0].get())();
+        const React = await shared('react');
+        const { FormattedDate, FormattedMessage, useIntl } = await shared('react-intl');
+        const h = React.createElement;
+
+        const Report = ({ asyncData, locale }) => {
+          const intl = useIntl();
+          // Only a template that stays mounted gets past its first render.
+          const [mounted, setMounted] = React.useState(false);
+          React.useEffect(() => setMounted(true), []);
+          return h('div', { id: 'report', 'data-mounted': mounted, 'data-locale': locale },
+            h('h1', null, h(FormattedMessage, { id: 'title', defaultMessage: 'Report' })),
+            h('time', null, h(FormattedDate, { value: asyncData.data.date, month: 'long', timeZone: 'UTC' })),
+            h('p', null, intl.formatMessage({ id: 'untranslated', defaultMessage: 'Untranslated' })));
+        };
+
+        const catalogs = { fr: { title: 'Rapport' } };
+        return () => ({
+          default: Report,
+          fetchData: async () => ({ date: 0 }),
+          loadMessages: async (locale) => {
+            if (!catalogs[locale]) {
+              throw new Error('no catalog for ' + locale);
+            }
+            return catalogs[locale];
+          },
+        });
+      },
+    };`,
+  },
+};
+
 let server: http.Server;
 let origin: string;
 /** Temp dir holding a real production client build, laid out as dist/public. */
@@ -119,10 +179,10 @@ async function buildProductionClient(): Promise<string> {
 }
 
 /** renderTemplate reads dist/public/index.html relative to cwd. */
-function renderPuppeteerPage(): string {
+function renderPuppeteerPage(query: URLSearchParams): string {
   const cwd = jest.spyOn(process, 'cwd').mockReturnValue(buildRoot);
   try {
-    return renderTemplate(PAYLOAD);
+    return renderTemplate({ ...PAYLOAD, ...Object.fromEntries(query) });
   } finally {
     cwd.mockRestore();
   }
@@ -236,10 +296,18 @@ beforeAll(async () => {
   server = http.createServer((req, res) => {
     const url = req.url ?? '';
 
-    if (url === '/puppeteer') {
+    const { pathname, searchParams } = new URL(url, 'http://localhost');
+
+    if (pathname === '/puppeteer') {
       res
         .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        .end(renderPuppeteerPage());
+        .end(renderPuppeteerPage(searchParams));
+      return;
+    }
+
+    const fixture = LOCALIZED_TEMPLATE[pathname];
+    if (fixture) {
+      res.writeHead(200, { 'Content-Type': fixture.type }).end(fixture.body);
       return;
     }
 
@@ -374,4 +442,69 @@ describe('previewPdf against real Chromium', () => {
       await page.close();
     }
   }, 180000);
+
+  // Static render builds the template outside the page's React tree, so both
+  // render paths need the react-intl context.
+  describe.each([
+    ['static render', {}, 'false'],
+    ['a mounted template', { staticRender: false }, 'true'],
+  ])('localizes with %s', (_path, additionalData, mounted) => {
+    const renderReport = async (locale?: string) => {
+      const query = new URLSearchParams({
+        ...LOCALIZED_PAYLOAD,
+        additionalData: JSON.stringify(additionalData),
+        ...(locale && { locale }),
+      });
+      const page = await mockBrowser.newPage();
+      try {
+        const requests = trackRequests(page);
+        await page.goto(`${origin}/puppeteer?${query}`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await waitForPageReady(page, requests);
+        await page.waitForSelector(`#report[data-mounted="${mounted}"]`, {
+          timeout: 30000,
+        });
+
+        return await page.evaluate(() => ({
+          lang: document.documentElement.lang,
+          consoleLanguage: document.documentElement.dataset.consoleLanguage,
+          localeProp: document.getElementById('report')?.dataset.locale,
+          text: Array.from(
+            document.querySelectorAll('#report > *'),
+            (element) => element.textContent,
+          ),
+        }));
+      } finally {
+        await page.close();
+      }
+    };
+
+    it('renders the messages the template loads for the locale', async () => {
+      expect(await renderReport('fr')).toEqual({
+        lang: 'fr',
+        consoleLanguage: 'fr',
+        localeProp: 'fr',
+        text: ['Rapport', 'janvier', 'Untranslated'],
+      });
+    }, 180000);
+
+    it('renders the default messages when the template has none for the locale', async () => {
+      expect(await renderReport('ja')).toEqual({
+        lang: 'en',
+        consoleLanguage: 'ja',
+        localeProp: 'ja',
+        text: ['Report', '1月', 'Untranslated'],
+      });
+    }, 180000);
+
+    it('renders in English without a locale', async () => {
+      expect(await renderReport()).toEqual({
+        lang: 'en',
+        consoleLanguage: 'en',
+        localeProp: 'en',
+        text: ['Report', 'January', 'Untranslated'],
+      });
+    }, 180000);
+  });
 });
