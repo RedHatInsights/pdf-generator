@@ -24,7 +24,7 @@ RUN npx @puppeteer/browsers install chrome-headless-shell@156.0.8078.47 --path /
  && npm prune --omit=dev
 
 # Stage 2: Runtime
-FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:10.2-1788245048@sha256:dd2ef4164a4d155a002c431d185847bfe2c508d34afb1384c56be023bae3037e
+FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:10.3-1797982013@sha256:e81ff702f68c2bff1fd6a504238bea21419d64e499c545923fdeb2ec5a51ad9d
 
 USER 0
 WORKDIR /pdf-gen
